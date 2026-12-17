@@ -1,4 +1,2 @@
 playwright==1.47.0
 requests
-playwright-stealth==1.0.6
-setuptools
