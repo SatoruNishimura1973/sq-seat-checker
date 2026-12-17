@@ -1,7 +1,6 @@
 # ===== 実行期間制御 =====
 import sys
 from datetime import date
-from playwright_stealth import stealth_async
 
 FLIGHT_DATE = date(2027, 1, 29)
 
@@ -88,14 +87,28 @@ async def check():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(
             headless=True,
-            args=['--no-sandbox', '--disable-setuid-sandbox']
+            args=[
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-blink-features=AutomationControlled',
+            ]
         )
         ctx = await browser.new_context(
             user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-            viewport={'width': 1280, 'height': 800}
+            viewport={'width': 1280, 'height': 800},
+            extra_http_headers={
+                'Accept-Language': 'ja-JP,ja;q=0.9,en-US;q=0.8,en;q=0.7',
+                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+            }
         )
         page = await ctx.new_page()
-        await stealth_async(page)
+
+        # ボット検出回避：navigator.webdriver フラグを削除
+        await page.add_init_script("""
+            Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+            window.chrome = { runtime: {} };
+        """)
+
         try:
             print("Manage Bookingにアクセス中...")
             await page.goto(
@@ -108,7 +121,7 @@ async def check():
                     break
                 except:
                     pass
-            await page.wait_for_selector('input', timeout=15000)
+            await page.wait_for_selector('input', timeout=20000)
             inputs = await page.query_selector_all('input[type="text"], input:not([type])')
             if len(inputs) >= 2:
                 await inputs[0].fill(BOOKING_REF)
@@ -144,7 +157,7 @@ async def check():
             if aisle_found:
                 notify_issue(aisle_found)
         except PWTimeout:
-            print("タイムアウト発生")
+            print("タイムアウト発生（SQサイトがアクセスを制限している可能性があります）")
         except Exception as e:
             print(f"エラー: {type(e).__name__}: {e}")
             raise
