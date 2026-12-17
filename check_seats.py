@@ -1,6 +1,7 @@
 # ===== 実行期間制御 =====
 import sys
 from datetime import date
+from playwright_stealth import stealth_async
 
 FLIGHT_DATE = date(2027, 1, 29)
 
@@ -94,11 +95,12 @@ async def check():
             viewport={'width': 1280, 'height': 800}
         )
         page = await ctx.new_page()
+        await stealth_async(page)
         try:
             print("Manage Bookingにアクセス中...")
             await page.goto(
                 'https://www.singaporeair.com/en_UK/jp/plan-travel/yourbooking/managebooking/',
-                timeout=30000, wait_until='domcontentloaded'
+                timeout=60000, wait_until='domcontentloaded'
             )
             for sel in ['#onetrust-accept-btn-handler', 'button:text("Accept All")']:
                 try:
@@ -112,7 +114,7 @@ async def check():
                 await inputs[0].fill(BOOKING_REF)
                 await inputs[1].fill(LAST_NAME)
             await page.click('button[type="submit"]')
-            await page.wait_for_load_state('networkidle', timeout=30000)
+            await page.wait_for_load_state('networkidle', timeout=60000)
             for text in ['Seat', '座席']:
                 try:
                     await page.click(f'a:text("{text}"), button:text("{text}")', timeout=5000)
