@@ -1,3 +1,3 @@
 playwright==1.47.0
 requests
-playwright-stealth
+playwright-stealth==1.0.6
